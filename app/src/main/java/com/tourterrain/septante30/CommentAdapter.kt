@@ -29,7 +29,7 @@ class CommentAdapter(
         val (barColor, label) = when (note.color) {
             "YELLOW" -> 0xFFF2C94C.toInt() to "JAUNE • À (re)vérifier"
             "ORANGE" -> 0xFFF2994A.toInt() to "ORANGE • Sujet rituel"
-            "RED" -> 0xFFEB5757.toInt() to "ROUGE /!\ • URGENCE"
+            "RED" -> 0xFFEB5757.toInt() to "ROUGE /!\\ • URGENCE"
             else -> 0xFF27AE60.toInt() to "VERT • Mémo"
         }
         holder.colorBar.setBackgroundColor(barColor)

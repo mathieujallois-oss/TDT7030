@@ -246,7 +246,7 @@ object ExportManager {
         val commPage = doc.startPage(commPageInfo)
         val cc = commPage.canvas
         cc.drawText("TOUR DE TERRAIN 70/30 — COMMENTAIRES & PARCOURS (${weekData.weekKey})", margin, 32f, pTitle)
-        cc.drawText("Vert : Mémo   |   Jaune : À (re)vérifier   |   Orange : Sujet rituel   |   Rouge /!\ : Urgence / Arrêt immédiat", margin, 46f, pSub)
+        cc.drawText("Vert : Mémo   |   Jaune : À (re)vérifier   |   Orange : Sujet rituel   |   Rouge /!\\ : Urgence / Arrêt immédiat", margin, 46f, pSub)
 
         var cy = 64f
         for (d in 0 until 5) {
@@ -265,7 +265,7 @@ object ExportManager {
                     val tag = when (note.color) {
                         "YELLOW" -> "[JAUNE - À VÉRIFIER]"
                         "ORANGE" -> "[ORANGE - RITUEL]"
-                        "RED" -> "[ROUGE /!\ URGENCE]"
+                        "RED" -> "[ROUGE /!\\ URGENCE]"
                         else -> "[VERT - MÉMO]"
                     }
                     val line = "$tag (${note.time}) ${note.text}"
