@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#151C24"
+        android:pathData="M10,2 h28 a8,8 0 0,1 8,8 v28 a8,8 0 0,1 -8,8 h-28 a8,8 0 0,1 -8,-8 v-28 a8,8 0 0,1 8,-8 z" />
+    <!-- 4 vertical tally marks -->
+    <path android:fillColor="#27AE60" android:pathData="M11,13 h3 v22 h-3 z" />
+    <path android:fillColor="#27AE60" android:pathData="M18,13 h3 v22 h-3 z" />
+    <path android:fillColor="#27AE60" android:pathData="M25,13 h3 v22 h-3 z" />
+    <path android:fillColor="#27AE60" android:pathData="M32,13 h3 v22 h-3 z" />
+    <!-- 5th diagonal slash (bûchette de 5) -->
+    <path android:fillColor="#F2994A" android:pathData="M8,31 L38,14 L40,17.5 L10,34.5 Z" />
+</vector>
