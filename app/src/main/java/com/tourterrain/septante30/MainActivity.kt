@@ -21,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
@@ -100,8 +101,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Mode jour / nuit : choix mémorisé, sinon suit le système.
+        val prefs = getSharedPreferences("ui", MODE_PRIVATE)
+        AppCompatDelegate.setDefaultNightMode(
+            prefs.getInt("night_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        )
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        val btnTheme = findViewById<TextView>(R.id.btnThemeToggle)
+        val nightNow = (resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        btnTheme.text = if (nightNow) "☀" else "☾"
+        btnTheme.setOnClickListener {
+            val next = if (nightNow) AppCompatDelegate.MODE_NIGHT_NO
+                       else AppCompatDelegate.MODE_NIGHT_YES
+            getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("night_mode", next).apply()
+            AppCompatDelegate.setDefaultNightMode(next)
+        }
 
         items = StorageManager.loadItems(this)
         meta = StorageManager.loadMeta(this)
