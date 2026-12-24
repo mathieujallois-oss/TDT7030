@@ -26,8 +26,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Tour 70/30"
+                android:maxLines="1"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium" />
 
             <!-- Week Switcher -->
@@ -359,7 +360,9 @@
             <TextView
                 android:id="@+id/btnSaveComment"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:text="Ajouter"
@@ -410,7 +413,9 @@
                 <EditText
                     android:id="@+id/etPoste"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                     android:paddingHorizontal="10dp"
                     android:hint="Intitulé de Poste (ex : Responsable d'équipe)"
                     android:textColor="@color/text_primary"
@@ -422,7 +427,9 @@
                 <EditText
                     android:id="@+id/etNom"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                     android:paddingHorizontal="10dp"
                     android:hint="Nom / Prénom"
                     android:textColor="@color/text_primary"
@@ -434,7 +441,9 @@
                 <EditText
                     android:id="@+id/etDefaultEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                     android:paddingHorizontal="10dp"
                     android:hint="Adresse e-mail d'envoi par défaut"
                     android:inputType="textEmailAddress"
@@ -491,7 +500,9 @@
             <Button
                 android:id="@+id/btnExportEmail"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                 android:text="✉ Envoyer par Mail (PDF + Excel .xlsx + CSV)"
                 android:textAllCaps="false"
                 android:layout_marginBottom="8dp" />
@@ -499,7 +510,9 @@
             <Button
                 android:id="@+id/btnPrintPdf"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                 android:text="🖨 Imprimer / Aperçu PDF A4"
                 android:textAllCaps="false"
                 android:layout_marginBottom="8dp" />
@@ -507,7 +520,9 @@
             <Button
                 android:id="@+id/btnSaveDownloads"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                 android:text="💾 Enregistrer Excel (.xlsx), CSV et PDF"
                 android:textAllCaps="false"
                 android:layout_marginBottom="18dp" />
@@ -530,7 +545,9 @@
                 <Button
                     android:id="@+id/btnResetItems"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
                     android:text="Réinitialiser 40 intitulés"
@@ -540,7 +557,9 @@
                 <Button
                     android:id="@+id/btnClearWeek"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:paddingVertical="10dp"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
                     android:text="Vider la semaine"
