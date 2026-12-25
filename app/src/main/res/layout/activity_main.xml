@@ -5,6 +5,20 @@
     android:orientation="vertical"
     android:background="@color/bg_main">
 
+    <!-- Citation 7030 -->
+    <TextView
+        android:id="@+id/tvQuote7030"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_header"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp"
+        android:text="« L'homme est bon »"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        android:textStyle="italic" />
+
     <!-- Top App Bar -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,6 +34,14 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚖"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:paddingEnd="8dp" />
 
             <TextView
                 android:layout_width="0dp"
