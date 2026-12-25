@@ -5,6 +5,17 @@
     android:orientation="vertical"
     android:background="@color/bg_main">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_header"
+        android:gravity="center"
+        android:paddingTop="10dp"
+        android:text="⚖ 70/30 Tour de terrain"
+        android:textColor="@color/text_primary"
+        android:textSize="18sp"
+        android:fontFamily="sans-serif-medium" />
+
     <!-- Citation 7030 -->
     <TextView
         android:id="@+id/tvQuote7030"
@@ -35,19 +46,12 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚖"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:paddingEnd="8dp" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tour 70/30"
+                android:text=""
                 android:maxLines="1"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
