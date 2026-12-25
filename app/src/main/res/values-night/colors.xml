@@ -15,4 +15,5 @@
     <color name="accent_red">#EB5757</color>
     <color name="accent_purple">#9B51E0</color>
     <color name="accent_cyan">#2D9CDB</color>
+    <color name="bg_input">#E8EAED</color>
 </resources>

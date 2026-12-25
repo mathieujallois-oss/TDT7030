@@ -267,6 +267,9 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
+            android:fastScrollEnabled="true"
+            android:scrollbars="vertical"
+            android:scrollbarStyle="outsideOverlay"
             android:paddingHorizontal="12dp"
             android:paddingTop="4dp"
             android:paddingBottom="20dp" />
