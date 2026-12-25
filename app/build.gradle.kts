@@ -11,12 +11,26 @@ android {
         applicationId = "com.tourterrain.septante30"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
+    }
+
+    signingConfigs {
+        create("stable") {
+            storeFile = file("tdt7030-release.p12")
+            storePassword = "einklauncher"
+            keyAlias = "eink"
+            keyPassword = "einklauncher"
+            storeType = "PKCS12"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("stable")
+        }
         release {
+            signingConfig = signingConfigs.getByName("stable")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
