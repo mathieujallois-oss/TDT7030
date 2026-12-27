@@ -24,6 +24,7 @@ class MeasureAdapter(
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val cardRoot: LinearLayout = v.findViewById(R.id.cardRoot)
+        val ivIllustration: ItemIllustrationView = v.findViewById(R.id.ivItemIllustration)
         val tvBadge: TextView = v.findViewById(R.id.tvItemBadge)
         val tvTitle: TextView = v.findViewById(R.id.tvItemTitle)
         val tvMeta: TextView = v.findViewById(R.id.tvItemMeta)
@@ -48,7 +49,7 @@ class MeasureAdapter(
             val density = parent.context.resources.displayMetrics.density
             view.layoutParams = RecyclerView.LayoutParams(
                 coverflowCardWidthPx,
-                (252 * density).toInt()
+                (300 * density).toInt()
             ).apply {
                 marginStart = (6 * density).toInt()
                 marginEnd = (6 * density).toInt()
@@ -69,6 +70,10 @@ class MeasureAdapter(
             setColor(pillarColor(item.pillar))
         }
         holder.tvBadge.background = badgeBg
+
+        holder.ivIllustration.scene = ItemIllustrationView.sceneFor(item)
+        holder.ivIllustration.accent = pillarColor(item.pillar)
+        holder.ivIllustration.contentDescription = "Illustration : ${item.title}"
 
         holder.tvTitle.text = item.title
         holder.tvTitle.maxLines = if (coverflow) 3 else Int.MAX_VALUE

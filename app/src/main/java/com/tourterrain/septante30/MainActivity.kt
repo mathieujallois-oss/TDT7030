@@ -1,7 +1,9 @@
 package com.tourterrain.septante30
 
 import android.content.Intent
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +19,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -72,6 +75,9 @@ class MainActivity : AppCompatActivity() {
     private val coverflowAdapters = mutableListOf<MeasureAdapter>()
     private val coverflowRows = mutableMapOf<String, RecyclerView>()
     private val coverflowHeaderCounts = mutableMapOf<String, TextView>()
+    private val coverflowCursors = mutableMapOf<String, SeekBar>()
+    private val coverflowCursorLabels = mutableMapOf<String, TextView>()
+    private val coverflowCursorDragging = mutableSetOf<String>()
     private var coverflowSignature = ""
 
     private lateinit var etSearch: EditText
@@ -847,7 +853,14 @@ class MainActivity : AppCompatActivity() {
                 buildCoverflowIfNeeded()
                 coverflowAdapters.forEach { it.notifyDataSetChanged() }
                 updateCoverflowHeaders()
-                coverflowRows.values.forEach { rv -> rv.post { applyCoverflowTransform(rv) } }
+                coverflowRows.forEach { (pillar, rv) ->
+                    rv.post {
+                        applyCoverflowTransform(rv)
+                        val pillarItems = items.filter { it.pillar == pillar }
+                            .sortedBy { it.number }
+                        syncCoverflowCursor(pillar, pillarItems, rv)
+                    }
+                }
             }
             2 -> buildRestitution()
         }
@@ -890,12 +903,17 @@ class MainActivity : AppCompatActivity() {
         coverflowAdapters.clear()
         coverflowRows.clear()
         coverflowHeaderCounts.clear()
+        coverflowCursors.clear()
+        coverflowCursorLabels.clear()
+        coverflowCursorDragging.clear()
         llCoverflow.removeAllViews()
 
         val intro = makeText(
             "Saisie au fil du tour : swipe chaque rangée de gauche à droite, " +
-                "renseigne l'item quand tu tombes dessus, dans n'importe quel ordre. " +
-                "La restitution remettra tout dans l'ordre 1 à 40.",
+                "ou glisse le curseur sous la rangée pour sauter directement " +
+                "à un item. Renseigne chaque item quand tu tombes dessus, " +
+                "dans n'importe quel ordre. La restitution remettra tout " +
+                "dans l'ordre 1 à 40.",
             12.5f, R.color.text_secondary
         ).apply {
             setPadding(dp(14), dp(2), dp(14), dp(10))
@@ -972,13 +990,163 @@ class MainActivity : AppCompatActivity() {
             rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     applyCoverflowTransform(recyclerView)
+                    if (pillar !in coverflowCursorDragging) {
+                        syncCoverflowCursor(pillar, pillarItems, recyclerView)
+                    }
                 }
             })
             coverflowAdapters.add(adapter)
             coverflowRows[pillar] = rv
             llCoverflow.addView(rv)
-            rv.post { applyCoverflowTransform(rv) }
+            llCoverflow.addView(buildCoverflowCursor(pillar, pillarItems, rv))
+            rv.post {
+                applyCoverflowTransform(rv)
+                syncCoverflowCursor(pillar, pillarItems, rv)
+            }
         }
+    }
+
+
+    // Curseur sous chaque rangée coverflow : glisser la poignée saute
+    // directement à l'item voulu dans le pilier (plus rapide que de
+    // swiper carte par carte), et le curseur suit le swipe en retour.
+    // Le libellé donne le numéro officiel et la place dans la rangée.
+    private fun buildCoverflowCursor(
+        pillar: String,
+        pillarItems: List<MeasureItem>,
+        rv: RecyclerView
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(14), dp(10))
+        }
+        val label = makeText("", 12f, R.color.text_primary, bold = true).apply {
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(82), dp(36))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(ContextCompat.getColor(this@MainActivity, R.color.bg_surface))
+                setStroke(dp(1), pillarColorOf(pillar))
+            }
+        }
+        row.addView(label)
+        coverflowCursorLabels[pillar] = label
+
+        val track = GradientDrawable().apply {
+            cornerRadius = dp(3).toFloat()
+            setColor(ContextCompat.getColor(this@MainActivity, R.color.border_subtle))
+        }
+        val progress = GradientDrawable().apply {
+            cornerRadius = dp(3).toFloat()
+            setColor(pillarColorOf(pillar))
+        }
+        val progressDrawable = LayerDrawable(
+            arrayOf(track, ClipDrawable(progress, Gravity.START, ClipDrawable.HORIZONTAL))
+        ).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
+            setLayerHeight(0, dp(6))
+            setLayerHeight(1, dp(6))
+            setLayerGravity(0, Gravity.CENTER_VERTICAL)
+            setLayerGravity(1, Gravity.CENTER_VERTICAL)
+        }
+        val cursor = SeekBar(this).apply {
+            max = (pillarItems.size - 1).coerceAtLeast(0)
+            progress = 0
+            isEnabled = pillarItems.size > 1
+            setSplitTrack(false)
+            this.progressDrawable = progressDrawable
+            thumb = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setSize(dp(24), dp(24))
+                setColor(pillarColorOf(pillar))
+                setStroke(dp(2), 0xFFFFFFFF.toInt())
+            }
+            setPadding(dp(14), 0, dp(14), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                0, dp(40), 1f
+            )
+            contentDescription = "Curseur ${pillarName(pillar)} : glisser pour aller à un item"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, value: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    val position = value.coerceIn(0, pillarItems.lastIndex)
+                    updateCoverflowCursorLabel(pillar, pillarItems, position)
+                    scrollCoverflowTo(rv, position)
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar) {
+                    coverflowCursorDragging.add(pillar)
+                }
+
+                override fun onStopTrackingTouch(seekBar: SeekBar) {
+                    coverflowCursorDragging.remove(pillar)
+                    val position = seekBar.progress.coerceIn(0, pillarItems.lastIndex)
+                    scrollCoverflowTo(rv, position)
+                    rv.post {
+                        applyCoverflowTransform(rv)
+                        syncCoverflowCursor(pillar, pillarItems, rv)
+                    }
+                }
+            })
+        }
+        row.addView(cursor)
+        coverflowCursors[pillar] = cursor
+        updateCoverflowCursorLabel(pillar, pillarItems, 0)
+        return row
+    }
+
+    private fun updateCoverflowCursorLabel(
+        pillar: String,
+        pillarItems: List<MeasureItem>,
+        position: Int
+    ) {
+        if (pillarItems.isEmpty()) return
+        val pos = position.coerceIn(0, pillarItems.lastIndex)
+        coverflowCursorLabels[pillar]?.text =
+            "n°${pillarItems[pos].number} · ${pos + 1}/${pillarItems.size}"
+    }
+
+    private fun scrollCoverflowTo(rv: RecyclerView, position: Int) {
+        val cardWidth = (resources.displayMetrics.widthPixels * 0.80f).toInt()
+        val offset = ((rv.width - cardWidth) / 2).coerceAtLeast(0)
+        (rv.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(position, offset)
+    }
+
+    // Position de la carte la plus proche du centre de la rangée :
+    // c'est elle que le curseur doit indiquer après un swipe.
+    private fun centeredCoverflowPosition(rv: RecyclerView): Int {
+        if (rv.childCount == 0) return 0
+        val center = rv.width / 2f
+        var bestPosition = 0
+        var bestDistance = Float.MAX_VALUE
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val position = rv.getChildAdapterPosition(child)
+            if (position == RecyclerView.NO_POSITION) continue
+            val distance = abs(center - (child.left + child.right) / 2f)
+            if (distance < bestDistance) {
+                bestDistance = distance
+                bestPosition = position
+            }
+        }
+        return bestPosition
+    }
+
+    private fun syncCoverflowCursor(
+        pillar: String,
+        pillarItems: List<MeasureItem>,
+        rv: RecyclerView
+    ) {
+        if (pillarItems.isEmpty() || pillar in coverflowCursorDragging) return
+        val position = centeredCoverflowPosition(rv)
+            .coerceIn(0, pillarItems.lastIndex)
+        val cursor = coverflowCursors[pillar] ?: return
+        if (cursor.max != pillarItems.lastIndex) cursor.max = pillarItems.lastIndex
+        if (cursor.progress != position) cursor.progress = position
+        updateCoverflowCursorLabel(pillar, pillarItems, position)
     }
 
     // Effet coverflow : carte centrale pleine taille et de face,
@@ -1034,11 +1202,11 @@ class MainActivity : AppCompatActivity() {
         val position = pillarItems.indexOfFirst { it.id == item.id }
         if (position < 0) return
         rv.post {
-            val cardWidth = (resources.displayMetrics.widthPixels * 0.80f).toInt()
-            val offset = (rv.width - cardWidth) / 2
-            (rv.layoutManager as? LinearLayoutManager)
-                ?.scrollToPositionWithOffset(position, offset)
-            rv.post { applyCoverflowTransform(rv) }
+            scrollCoverflowTo(rv, position)
+            rv.post {
+                applyCoverflowTransform(rv)
+                syncCoverflowCursor(item.pillar, pillarItems, rv)
+            }
         }
     }
 
@@ -1182,6 +1350,16 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(8) }
             setOnClickListener { goToItemInCoverflow(item) }
         }
+
+        val illustration = ItemIllustrationView(this).apply {
+            scene = ItemIllustrationView.sceneFor(item)
+            accent = pillarColorOf(item.pillar)
+            contentDescription = "Illustration : ${item.title}"
+            layoutParams = LinearLayout.LayoutParams(dp(58), dp(44)).apply {
+                marginEnd = dp(8)
+            }
+        }
+        row.addView(illustration)
 
         val badge = TextView(this).apply {
             text = "${item.number} • ${item.pillar}"

@@ -8,6 +8,14 @@
     android:padding="14dp"
     android:background="@drawable/bg_card">
 
+    <!-- Image de l'item : pictogramme dessiné propre à chaque intitulé -->
+    <com.tourterrain.septante30.ItemIllustrationView
+        android:id="@+id/ivItemIllustration"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginBottom="10dp"
+        android:contentDescription="Illustration de l'item" />
+
     <!-- Header Row: Number + Pillar + Title + Status + Edit -->
     <LinearLayout
         android:layout_width="match_parent"
