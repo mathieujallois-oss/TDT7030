@@ -93,6 +93,7 @@
                 android:layout_height="30dp"
                 android:gravity="center"
                 android:text="+"
+                android:contentDescription="Créer un nouvel item"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
                 android:fontFamily="sans-serif-medium"
@@ -221,6 +222,23 @@
                 android:fontFamily="sans-serif-medium"
                 android:background="@drawable/bg_pill_off" />
         </LinearLayout>
+
+        <!-- Créer un nouvel item si nécessaire : bouton libellé,
+             visible dans les trois vues (Liste, Coverflow, Restitution),
+             pas seulement le petit + de l'en-tête. -->
+        <TextView
+            android:id="@+id/btnCreateItem"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="＋ Nouvel item"
+            android:contentDescription="Créer un nouvel item"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
+            android:background="@drawable/bg_pill_on" />
 
         <!-- Search + Category Chips -->
         <LinearLayout

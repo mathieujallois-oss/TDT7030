@@ -11,8 +11,8 @@ android {
         applicationId = "com.tourterrain.septante30"
         minSdk = 26
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.0.1"
+        versionCode = 18
+        versionName = "2.1"
     }
 
     signingConfigs {

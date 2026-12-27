@@ -15,10 +15,12 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -328,6 +330,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnAddItem).setOnClickListener {
+            showEditItemDialog(null)
+        }
+
+        // Bouton libellé, visible dans Liste / Coverflow / Restitution :
+        // créer un nouvel item si nécessaire pendant le tour.
+        findViewById<View>(R.id.btnCreateItem).setOnClickListener {
             showEditItemDialog(null)
         }
     }
@@ -696,7 +704,7 @@ class MainActivity : AppCompatActivity() {
         tvWeeklySummary.text = ExportManager.buildWeeklyTextSummary(meta, items, weekData)
     }
 
-    private fun showEditItemDialog(existing: MeasureItem?) {
+    private fun showEditItemDialog(existing: MeasureItem?, defaultPillar: String? = null) {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_edit_item, null)
         val etTitle = view.findViewById<EditText>(R.id.etEditTitle)
         val spCat = view.findViewById<Spinner>(R.id.spEditCategory)
@@ -715,48 +723,23 @@ class MainActivity : AppCompatActivity() {
             spPillar.setSelection(pilIdx)
             etOrange.setText(existing.orangeThreshold)
             etRed.setText(existing.redThreshold)
-        } else if (activeCategoryFilter != "TOUT") {
-            val catIdx = DefaultCatalog.CATEGORIES.indexOfFirst { it.equals(activeCategoryFilter, true) }.coerceAtLeast(0)
-            spCat.setSelection(catIdx)
+        } else {
+            if (activeCategoryFilter != "TOUT") {
+                val catIdx = DefaultCatalog.CATEGORIES.indexOfFirst { it.equals(activeCategoryFilter, true) }.coerceAtLeast(0)
+                spCat.setSelection(catIdx)
+            }
+            // Création depuis l'en-tête d'une rangée coverflow :
+            // le pilier de la rangée est déjà choisi.
+            if (defaultPillar != null) {
+                val pilIdx = DefaultCatalog.PILLARS.indexOfFirst { it == defaultPillar }
+                if (pilIdx >= 0) spPillar.setSelection(pilIdx)
+            }
         }
 
         val builder = AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Nouvel intitulé 70/30" else "Modifier l'intitulé #${existing.number}")
+            .setTitle(if (existing == null) "Nouvel item 70/30" else "Modifier l'intitulé #${existing.number}")
             .setView(view)
-            .setPositiveButton("Enregistrer") { _, _ ->
-                val newTitle = etTitle.text.toString().trim()
-                if (newTitle.isEmpty()) {
-                    Toast.makeText(this, "L'intitulé ne peut pas être vide", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val newCat = spCat.selectedItem.toString()
-                val newPil = spPillar.selectedItem.toString()
-                val newOr = etOrange.text.toString().trim()
-                val newRd = etRed.text.toString().trim()
-
-                if (existing != null) {
-                    existing.title = newTitle
-                    existing.category = newCat
-                    existing.pillar = newPil
-                    existing.orangeThreshold = newOr
-                    existing.redThreshold = newRd
-                } else {
-                    val nextNum = (items.maxOfOrNull { it.number } ?: 0) + 1
-                    items.add(
-                        MeasureItem(
-                            id = "custom_${System.currentTimeMillis()}",
-                            number = nextNum,
-                            category = newCat,
-                            pillar = newPil,
-                            title = newTitle,
-                            orangeThreshold = newOr,
-                            redThreshold = newRd
-                        )
-                    )
-                }
-                StorageManager.saveItems(this, items)
-                renderAll()
-            }
+            .setPositiveButton(if (existing == null) "Créer l'item" else "Enregistrer", null)
             .setNegativeButton("Annuler", null)
 
         if (existing != null) {
@@ -767,7 +750,99 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Intitulé supprimé", Toast.LENGTH_SHORT).show()
             }
         }
-        builder.show()
+        val dialog = builder.show()
+        // Validation manuelle : si l'intitulé est vide, le dialogue reste
+        // ouvert et rien de ce qui est déjà saisi n'est perdu.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val newTitle = etTitle.text.toString().trim()
+            if (newTitle.isEmpty()) {
+                Toast.makeText(this, "L'intitulé ne peut pas être vide", Toast.LENGTH_SHORT).show()
+                etTitle.requestFocus()
+                return@setOnClickListener
+            }
+            val newCat = spCat.selectedItem.toString()
+            val newPil = spPillar.selectedItem.toString()
+            val newOr = etOrange.text.toString().trim()
+            val newRd = etRed.text.toString().trim()
+
+            if (existing != null) {
+                existing.title = newTitle
+                existing.category = newCat
+                existing.pillar = newPil
+                existing.orangeThreshold = newOr
+                existing.redThreshold = newRd
+                StorageManager.saveItems(this, items)
+                renderAll()
+            } else {
+                val nextNum = (items.maxOfOrNull { it.number } ?: 0) + 1
+                val created = MeasureItem(
+                    id = "custom_${System.currentTimeMillis()}",
+                    number = nextNum,
+                    category = newCat,
+                    pillar = newPil,
+                    title = newTitle,
+                    orangeThreshold = newOr,
+                    redThreshold = newRd
+                )
+                items.add(created)
+                StorageManager.saveItems(this, items)
+                renderAll()
+                revealCreatedItem(created)
+                Toast.makeText(
+                    this,
+                    "Item n°${created.number} créé (${pillarName(created.pillar)})",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            dialog.dismiss()
+        }
+        if (existing == null) {
+            etTitle.requestFocus()
+            dialog.window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+            )
+        }
+    }
+
+    // Après création, montrer le nouvel item dans la vue où l'on est :
+    // centré dans sa rangée en coverflow, défilé en liste (recherche et
+    // filtre qui le masqueraient sont levés), en bas de la restitution
+    // où son numéro, le plus grand, le place en dernier.
+    private fun revealCreatedItem(item: MeasureItem) {
+        if (activeTab !in 0..4) return
+        when (measureViewMode) {
+            1 -> goToItemInCoverflow(item)
+            0 -> {
+                if (!etSearch.text.isNullOrEmpty()) etSearch.setText("")
+                if (activeCategoryFilter != "TOUT" &&
+                    !item.category.equals(activeCategoryFilter, ignoreCase = true)
+                ) {
+                    activeCategoryFilter = "TOUT"
+                    renderCategoryChips()
+                }
+                applyMeasureFilter()
+                // Position dans la liste affichée (filtre catégorie gardé
+                // s'il laisse voir le nouvel item), pas dans le catalogue.
+                val position = items.filter {
+                    activeCategoryFilter == "TOUT" ||
+                        it.category.equals(activeCategoryFilter, ignoreCase = true)
+                }.indexOfFirst { it.id == item.id }
+                if (position >= 0) {
+                    rvMeasures.post {
+                        (rvMeasures.layoutManager as? LinearLayoutManager)
+                            ?.scrollToPositionWithOffset(position, 0)
+                        updateFastScrollBar()
+                    }
+                }
+            }
+            2 -> {
+                val scroll = containerRestitution as? ScrollView
+                scroll?.post {
+                    scroll.fullScroll(View.FOCUS_DOWN)
+                    Unit
+                }
+            }
+        }
     }
 
 
@@ -958,6 +1033,27 @@ class MainActivity : AppCompatActivity() {
             }
             header.addView(count)
             coverflowHeaderCounts[pillar] = count
+            // Créer un item directement dans ce pilier, si nécessaire
+            // pendant le tour : le dialogue s'ouvre pilier déjà choisi
+            // et le nouvel item arrive centré dans cette rangée.
+            val addInPillar = TextView(this).apply {
+                text = "＋ Item"
+                textSize = 12.5f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(pillarColorOf(pillar))
+                }
+                setPadding(dp(12), 0, dp(12), 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)
+                ).apply { marginStart = dp(8) }
+                contentDescription = "Créer un nouvel item ${pillarName(pillar)}"
+                setOnClickListener { showEditItemDialog(null, pillar) }
+            }
+            header.addView(addInPillar)
             llCoverflow.addView(header)
 
             // Rangée coverflow du pilier.
