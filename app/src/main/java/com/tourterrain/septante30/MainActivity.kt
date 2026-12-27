@@ -21,6 +21,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -30,6 +32,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
@@ -52,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etSearch: EditText
     private lateinit var btnClearSearch: TextView
     private lateinit var rvMeasures: RecyclerView
+    private lateinit var fastScrollBar: FastScrollBarView
     private lateinit var measureAdapter: MeasureAdapter
 
     private lateinit var etNewComment: EditText
@@ -115,6 +119,27 @@ class MainActivity : AppCompatActivity() {
         }
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
+        // Plein écran encoche comprise, mais l'en-tête est calé sous la
+        // barre de statut / la caméra grâce aux insets réels de l'appareil :
+        // la rangée de la semaine ne doit plus jamais être coupée en haut.
+        val rootLayout = findViewById<View>(R.id.rootLayout)
+        val headerLayout = findViewById<View>(R.id.headerLayout)
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout()
+            )
+            val density = resources.displayMetrics.density
+            headerLayout.setPadding(
+                (12 * density).toInt(),
+                bars.top + (10 * density).toInt(),
+                (12 * density).toInt(),
+                (8 * density).toInt()
+            )
+            rootLayout.setPadding(0, 0, 0, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(rootLayout)
         val btnTheme = findViewById<TextView>(R.id.btnThemeToggle)
         val nightNow = (resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -194,6 +219,7 @@ class MainActivity : AppCompatActivity() {
         etSearch = findViewById(R.id.etSearch)
         btnClearSearch = findViewById(R.id.btnClearSearch)
         rvMeasures = findViewById(R.id.rvMeasures)
+        fastScrollBar = findViewById(R.id.fastScrollBar)
 
         etNewComment = findViewById(R.id.etNewComment)
         rvComments = findViewById(R.id.rvComments)
@@ -344,6 +370,24 @@ class MainActivity : AppCompatActivity() {
             onEditItem = { item -> showEditItemDialog(item) }
         )
         rvMeasures.adapter = measureAdapter
+
+        // Barre de défilement rapide : toucher ou glisser le rail saute
+        // directement à l'item correspondant (1 à 40 sur la liste complète).
+        fastScrollBar.onScrub = { fraction ->
+            val count = measureAdapter.itemCount
+            if (count > 0) {
+                val position = (fraction * (count - 1)).roundToInt()
+                    .coerceIn(0, count - 1)
+                (rvMeasures.layoutManager as? LinearLayoutManager)
+                    ?.scrollToPositionWithOffset(position, 0)
+                fastScrollBar.setProgress(fraction, position + 1, count)
+            }
+        }
+        rvMeasures.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                updateFastScrollBar()
+            }
+        })
 
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -595,6 +639,26 @@ class MainActivity : AppCompatActivity() {
             matchCat && matchQ
         }
         measureAdapter.update(filtered)
+        fastScrollBar.itemCount = filtered.size
+        rvMeasures.post { updateFastScrollBar() }
+    }
+
+    private fun updateFastScrollBar() {
+        val count = measureAdapter.itemCount
+        if (count == 0) {
+            fastScrollBar.setProgress(0f, 1, 0)
+            return
+        }
+        val offset = rvMeasures.computeVerticalScrollOffset()
+        val range = rvMeasures.computeVerticalScrollRange()
+        val extent = rvMeasures.computeVerticalScrollExtent()
+        val maxOffset = (range - extent).coerceAtLeast(1)
+        val fraction = (offset.toFloat() / maxOffset.toFloat()).coerceIn(0f, 1f)
+        val firstVisible = (rvMeasures.layoutManager as? LinearLayoutManager)
+            ?.findFirstVisibleItemPosition() ?: 0
+        val position = if (firstVisible == RecyclerView.NO_POSITION) 1
+            else firstVisible + 1
+        fastScrollBar.setProgress(fraction, position, count)
     }
 
     private fun updateDailyKpi() {

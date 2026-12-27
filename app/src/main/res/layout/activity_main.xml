@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -7,12 +8,13 @@
 
     <!-- Top App Bar -->
     <LinearLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:background="@color/bg_header"
         android:paddingHorizontal="12dp"
-        android:paddingTop="36dp"
+        android:paddingTop="52dp"
         android:paddingBottom="8dp">
 
         <!-- Rangée semaine centrée : aucun espaceur vide à gauche,
@@ -227,18 +229,32 @@
             </HorizontalScrollView>
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvMeasures"
+        <!-- Liste + barre de défilement rapide toujours visible et
+             saisissable à droite, repères numérotés pour les 40 items. -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:fastScrollEnabled="true"
-            android:scrollbars="vertical"
-            android:scrollbarStyle="outsideOverlay"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="20dp" />
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvMeasures"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:scrollbars="none"
+                android:paddingStart="14dp"
+                android:paddingEnd="40dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="20dp" />
+
+            <com.tourterrain.septante30.FastScrollBarView
+                android:id="@+id/fastScrollBar"
+                android:layout_width="34dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="12dp" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- MODE 2: COMMENTS VIEW (PAGE COMMENTAIRE JOUR) -->
