@@ -1,6 +1,7 @@
 package com.tourterrain.septante30
 
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -26,12 +27,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -51,6 +54,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvKpiConstats: TextView
     private lateinit var tvKpiOrange: TextView
     private lateinit var tvKpiRed: TextView
+
+    private lateinit var llSearchFilters: View
+    private lateinit var frameMeasuresList: View
+    private lateinit var containerCoverflow: View
+    private lateinit var containerRestitution: View
+    private lateinit var llCoverflow: LinearLayout
+    private lateinit var llRestitution: LinearLayout
+    private lateinit var btnViewList: TextView
+    private lateinit var btnViewCoverflow: TextView
+    private lateinit var btnViewRestitution: TextView
+
+    // Vue du jour : 0 = liste, 1 = saisie coverflow par piliers,
+    // 2 = restitution dans l'ordre 1 à 40. Coverflow par défaut :
+    // c'est la saisie au fil du tour, item par item, sans ordre imposé.
+    private var measureViewMode = 1
+    private val coverflowAdapters = mutableListOf<MeasureAdapter>()
+    private val coverflowRows = mutableMapOf<String, RecyclerView>()
+    private val coverflowHeaderCounts = mutableMapOf<String, TextView>()
+    private var coverflowSignature = ""
 
     private lateinit var etSearch: EditText
     private lateinit var btnClearSearch: TextView
@@ -109,6 +131,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Mode jour / nuit : choix mémorisé, sinon suit le système.
         val prefs = getSharedPreferences("ui", MODE_PRIVATE)
+        measureViewMode = prefs.getInt("measure_view_mode", 1).coerceIn(0, 2)
         AppCompatDelegate.setDefaultNightMode(
             prefs.getInt("night_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         )
@@ -215,6 +238,16 @@ class MainActivity : AppCompatActivity() {
         tvKpiConstats = findViewById(R.id.tvKpiConstats)
         tvKpiOrange = findViewById(R.id.tvKpiOrange)
         tvKpiRed = findViewById(R.id.tvKpiRed)
+
+        llSearchFilters = findViewById(R.id.llSearchFilters)
+        frameMeasuresList = findViewById(R.id.frameMeasuresList)
+        containerCoverflow = findViewById(R.id.containerCoverflow)
+        containerRestitution = findViewById(R.id.containerRestitution)
+        llCoverflow = findViewById(R.id.llCoverflow)
+        llRestitution = findViewById(R.id.llRestitution)
+        btnViewList = findViewById(R.id.btnViewList)
+        btnViewCoverflow = findViewById(R.id.btnViewCoverflow)
+        btnViewRestitution = findViewById(R.id.btnViewRestitution)
 
         etSearch = findViewById(R.id.etSearch)
         btnClearSearch = findViewById(R.id.btnClearSearch)
@@ -340,33 +373,8 @@ class MainActivity : AppCompatActivity() {
                 val dayIdx = activeTab.coerceIn(0, 4)
                 weekData.days[dayIdx][itemId] ?: DayEntry()
             },
-            onDelta = { item, isAction, delta ->
-                vibrateLight()
-                val dayIdx = activeTab.coerceIn(0, 4)
-                val entry = weekData.days[dayIdx].getOrPut(item.id) { DayEntry() }
-                if (isAction) {
-                    entry.actions = (entry.actions + delta).coerceAtLeast(0)
-                } else {
-                    entry.constats = (entry.constats + delta).coerceAtLeast(0)
-                }
-                StorageManager.saveWeek(this, weekData)
-                measureAdapter.notifyDataSetChanged()
-                updateDailyKpi()
-            },
-            onCycleStatus = { item ->
-                vibrateLight()
-                val dayIdx = activeTab.coerceIn(0, 4)
-                val entry = weekData.days[dayIdx].getOrPut(item.id) { DayEntry() }
-                entry.manualStatus = when (entry.manualStatus) {
-                    "AUTO" -> ThresholdEvaluator.STATUS_ORANGE
-                    ThresholdEvaluator.STATUS_ORANGE -> ThresholdEvaluator.STATUS_RED
-                    ThresholdEvaluator.STATUS_RED -> ThresholdEvaluator.STATUS_NONE
-                    else -> "AUTO"
-                }
-                StorageManager.saveWeek(this, weekData)
-                measureAdapter.notifyDataSetChanged()
-                updateDailyKpi()
-            },
+            onDelta = { item, isAction, delta -> handleDelta(item, isAction, delta) },
+            onCycleStatus = { item -> handleCycleStatus(item) },
             onEditItem = { item -> showEditItemDialog(item) }
         )
         rvMeasures.adapter = measureAdapter
@@ -399,6 +407,8 @@ class MainActivity : AppCompatActivity() {
         })
 
         btnClearSearch.setOnClickListener { etSearch.setText("") }
+
+        setupViewModeButtons()
     }
 
     private fun setupCommentsSection() {
@@ -546,6 +556,7 @@ class MainActivity : AppCompatActivity() {
             updateTimerButton()
             applyMeasureFilter()
             updateDailyKpi()
+            renderMeasureViewMode()
         } else if (activeTab == 5) {
             renderComments()
         } else if (activeTab == 7) {
@@ -751,6 +762,526 @@ class MainActivity : AppCompatActivity() {
             }
         }
         builder.show()
+    }
+
+
+    // ------------------------------------------------------------------
+    // Saisie coverflow par piliers + restitution ordonnée
+    //
+    // Idée de Mathieu : pendant le tour, chaque item peut être renseigné
+    // à n'importe quel moment, sans suivre l'ordre 1 à 40. La saisie se
+    // fait donc en coverflow : une rangée horizontale par pilier
+    // (S Sécurité, puis Q Qualité en dessous, C, D, H), swipe
+    // gauche-droite dans la rangée, carte centrale en avant. Ensuite,
+    // la restitution remet tout dans l'ordre officiel 1 à 40, groupé
+    // par catégorie, pour le débrief avec les collègues.
+    // ------------------------------------------------------------------
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).roundToInt()
+
+    private fun handleDelta(item: MeasureItem, isAction: Boolean, delta: Int) {
+        vibrateLight()
+        val dayIdx = activeTab.coerceIn(0, 4)
+        val entry = weekData.days[dayIdx].getOrPut(item.id) { DayEntry() }
+        if (isAction) {
+            entry.actions = (entry.actions + delta).coerceAtLeast(0)
+        } else {
+            entry.constats = (entry.constats + delta).coerceAtLeast(0)
+        }
+        StorageManager.saveWeek(this, weekData)
+        refreshMeasureViews()
+    }
+
+    private fun handleCycleStatus(item: MeasureItem) {
+        vibrateLight()
+        val dayIdx = activeTab.coerceIn(0, 4)
+        val entry = weekData.days[dayIdx].getOrPut(item.id) { DayEntry() }
+        entry.manualStatus = when (entry.manualStatus) {
+            "AUTO" -> ThresholdEvaluator.STATUS_ORANGE
+            ThresholdEvaluator.STATUS_ORANGE -> ThresholdEvaluator.STATUS_RED
+            ThresholdEvaluator.STATUS_RED -> ThresholdEvaluator.STATUS_NONE
+            else -> "AUTO"
+        }
+        StorageManager.saveWeek(this, weekData)
+        refreshMeasureViews()
+    }
+
+    private fun refreshMeasureViews() {
+        measureAdapter.notifyDataSetChanged()
+        coverflowAdapters.forEach { it.notifyDataSetChanged() }
+        updateCoverflowHeaders()
+        updateDailyKpi()
+        if (measureViewMode == 2 && activeTab in 0..4) buildRestitution()
+    }
+
+    private fun setupViewModeButtons() {
+        val buttons = listOf(btnViewList to 0, btnViewCoverflow to 1, btnViewRestitution to 2)
+        for ((btn, mode) in buttons) {
+            btn.setOnClickListener {
+                measureViewMode = mode
+                getSharedPreferences("ui", MODE_PRIVATE).edit()
+                    .putInt("measure_view_mode", mode).apply()
+                renderMeasureViewMode()
+            }
+        }
+    }
+
+    private fun renderMeasureViewMode() {
+        val buttons = listOf(btnViewList to 0, btnViewCoverflow to 1, btnViewRestitution to 2)
+        for ((btn, mode) in buttons) {
+            val selected = mode == measureViewMode
+            btn.setBackgroundResource(
+                if (selected) R.drawable.bg_pill_on else R.drawable.bg_pill_off
+            )
+            btn.setTextColor(
+                if (selected) 0xFFFFFFFF.toInt()
+                else ContextCompat.getColor(this, R.color.text_secondary)
+            )
+        }
+        llSearchFilters.visibility = if (measureViewMode == 0) View.VISIBLE else View.GONE
+        frameMeasuresList.visibility = if (measureViewMode == 0) View.VISIBLE else View.GONE
+        containerCoverflow.visibility = if (measureViewMode == 1) View.VISIBLE else View.GONE
+        containerRestitution.visibility = if (measureViewMode == 2) View.VISIBLE else View.GONE
+        when (measureViewMode) {
+            1 -> {
+                buildCoverflowIfNeeded()
+                coverflowAdapters.forEach { it.notifyDataSetChanged() }
+                updateCoverflowHeaders()
+                coverflowRows.values.forEach { rv -> rv.post { applyCoverflowTransform(rv) } }
+            }
+            2 -> buildRestitution()
+        }
+    }
+
+    private fun pillarName(p: String): String = when (p) {
+        "S" -> "Sécurité"
+        "Q" -> "Qualité"
+        "C" -> "Coûts"
+        "D" -> "Délais"
+        "H" -> "Humain"
+        else -> "Général"
+    }
+
+    private fun pillarColorOf(p: String): Int = when (p) {
+        "S" -> 0xFF219653.toInt()
+        "Q" -> 0xFF2F80ED.toInt()
+        "C" -> 0xFFD97706.toInt()
+        "D" -> 0xFF8E44AD.toInt()
+        "H" -> 0xFF00838F.toInt()
+        else -> 0xFF546E7A.toInt()
+    }
+
+    private fun makeText(
+        text: String,
+        sizeSp: Float,
+        colorRes: Int,
+        bold: Boolean = false
+    ): TextView = TextView(this).apply {
+        this.text = text
+        textSize = sizeSp
+        setTextColor(ContextCompat.getColor(this@MainActivity, colorRes))
+        if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+
+    private fun buildCoverflowIfNeeded() {
+        val signature = items.joinToString("|") { "${it.id}:${it.number}:${it.pillar}" }
+        if (signature == coverflowSignature && llCoverflow.childCount > 0) return
+        coverflowSignature = signature
+        coverflowAdapters.clear()
+        coverflowRows.clear()
+        coverflowHeaderCounts.clear()
+        llCoverflow.removeAllViews()
+
+        val intro = makeText(
+            "Saisie au fil du tour : swipe chaque rangée de gauche à droite, " +
+                "renseigne l'item quand tu tombes dessus, dans n'importe quel ordre. " +
+                "La restitution remettra tout dans l'ordre 1 à 40.",
+            12.5f, R.color.text_secondary
+        ).apply {
+            setPadding(dp(14), dp(2), dp(14), dp(10))
+        }
+        llCoverflow.addView(intro)
+
+        val screenWidth = resources.displayMetrics.widthPixels
+        val cardWidth = (screenWidth * 0.80f).toInt()
+        val sidePadding = ((screenWidth - cardWidth) / 2).coerceAtLeast(dp(14))
+
+        for (pillar in listOf("S", "Q", "C", "D", "H", "G")) {
+            val pillarItems = items.filter { it.pillar == pillar }.sortedBy { it.number }
+            if (pillarItems.isEmpty()) continue
+
+            // En-tête de rangée : pastille pilier, nom, avancement.
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(10), dp(14), dp(4))
+            }
+            val badge = TextView(this).apply {
+                text = pillar
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(pillarColorOf(pillar))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(26)).apply {
+                    marginEnd = dp(8)
+                }
+            }
+            header.addView(badge)
+            header.addView(makeText(pillarName(pillar), 16f, R.color.text_primary, bold = true))
+            val count = makeText("", 12f, R.color.text_muted).apply {
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                )
+            }
+            header.addView(count)
+            coverflowHeaderCounts[pillar] = count
+            llCoverflow.addView(header)
+
+            // Rangée coverflow du pilier.
+            val adapter = MeasureAdapter(
+                items = pillarItems,
+                coverflow = true,
+                coverflowCardWidthPx = cardWidth,
+                getEntry = { itemId ->
+                    val dayIdx = activeTab.coerceIn(0, 4)
+                    weekData.days[dayIdx][itemId] ?: DayEntry()
+                },
+                onDelta = { item, isAction, delta -> handleDelta(item, isAction, delta) },
+                onCycleStatus = { item -> handleCycleStatus(item) },
+                onEditItem = { item -> showEditItemDialog(item) }
+            )
+            val rv = RecyclerView(this).apply {
+                layoutManager = LinearLayoutManager(
+                    this@MainActivity, LinearLayoutManager.HORIZONTAL, false
+                )
+                this.adapter = adapter
+                setPadding(sidePadding, dp(4), sidePadding, dp(10))
+                clipToPadding = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            LinearSnapHelper().attachToRecyclerView(rv)
+            rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    applyCoverflowTransform(recyclerView)
+                }
+            })
+            coverflowAdapters.add(adapter)
+            coverflowRows[pillar] = rv
+            llCoverflow.addView(rv)
+            rv.post { applyCoverflowTransform(rv) }
+        }
+    }
+
+    // Effet coverflow : carte centrale pleine taille et de face,
+    // voisines réduites, inclinées et légèrement transparentes.
+    private fun applyCoverflowTransform(rv: RecyclerView) {
+        val center = rv.width / 2f
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val childCenter = (child.left + child.right) / 2f
+            val distance = if (child.width > 0) {
+                (abs(center - childCenter) / child.width).coerceIn(0f, 1f)
+            } else 0f
+            val scale = 1f - 0.14f * distance
+            child.scaleX = scale
+            child.scaleY = scale
+            child.alpha = 1f - 0.35f * distance
+            child.cameraDistance = 12000f
+            child.rotationY = if (childCenter < center) 20f * distance else -20f * distance
+            child.elevation = (1f - distance) * dp(8)
+        }
+    }
+
+    private fun updateCoverflowHeaders() {
+        if (coverflowHeaderCounts.isEmpty()) return
+        val dayIdx = activeTab.coerceIn(0, 4)
+        for ((pillar, tv) in coverflowHeaderCounts) {
+            val pillarItems = items.filter { it.pillar == pillar }
+            var filled = 0
+            var orange = 0
+            var red = 0
+            for (item in pillarItems) {
+                val entry = weekData.days[dayIdx][item.id] ?: DayEntry()
+                if (entry.actions + entry.constats > 0 || entry.manualStatus != "AUTO") filled++
+                when (ThresholdEvaluator.evaluate(item, entry)) {
+                    ThresholdEvaluator.STATUS_ORANGE -> orange++
+                    ThresholdEvaluator.STATUS_RED -> red++
+                }
+            }
+            val sb = StringBuilder("$filled/${pillarItems.size} renseignés")
+            if (orange > 0) sb.append("  ·  🟠 $orange")
+            if (red > 0) sb.append("  ·  🔴 $red")
+            tv.text = sb.toString()
+        }
+    }
+
+    private fun goToItemInCoverflow(item: MeasureItem) {
+        measureViewMode = 1
+        getSharedPreferences("ui", MODE_PRIVATE).edit()
+            .putInt("measure_view_mode", 1).apply()
+        renderMeasureViewMode()
+        val rv = coverflowRows[item.pillar] ?: return
+        val pillarItems = items.filter { it.pillar == item.pillar }.sortedBy { it.number }
+        val position = pillarItems.indexOfFirst { it.id == item.id }
+        if (position < 0) return
+        rv.post {
+            val cardWidth = (resources.displayMetrics.widthPixels * 0.80f).toInt()
+            val offset = (rv.width - cardWidth) / 2
+            (rv.layoutManager as? LinearLayoutManager)
+                ?.scrollToPositionWithOffset(position, offset)
+            rv.post { applyCoverflowTransform(rv) }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Restitution : ordre officiel 1 à 40, groupé par catégorie.
+    // ------------------------------------------------------------------
+
+    private fun buildRestitution() {
+        llRestitution.removeAllViews()
+        val dayIdx = activeTab.coerceIn(0, 4)
+        val st = ExportManager.computeDayStats(items, weekData, dayIdx)
+
+        llRestitution.addView(
+            makeText(
+                "Restitution — ${DefaultCatalog.DAY_NAMES[dayIdx]} ${weekData.weekKey}",
+                17f, R.color.text_primary, bold = true
+            )
+        )
+        llRestitution.addView(
+            makeText(
+                "Dans l'ordre officiel 1 à 40, groupé par catégorie, " +
+                    "quel que soit l'ordre de saisie pendant le tour. " +
+                    "Touche un item pour revenir dessus en coverflow.",
+                12.5f, R.color.text_secondary
+            ).apply { setPadding(0, dp(4), 0, dp(8)) }
+        )
+        llRestitution.addView(
+            makeText(
+                "Act: ${st.totalActions}   ·   Const: ${st.totalConstats}   ·   " +
+                    "🟠 ${st.orangeCount}   ·   🔴 ${st.redCount}   ·   " +
+                    "Durée: ${weekData.durationsMin[dayIdx]} min",
+                13f, R.color.text_primary, bold = true
+            ).apply { setPadding(0, 0, 0, dp(12)) }
+        )
+
+        // Ce qui doit ressortir d'abord devant les collègues,
+        // toujours dans l'ordre des numéros.
+        val ordered = items.sortedBy { it.number }
+        val alerts = ordered.filter {
+            val entry = weekData.days[dayIdx][it.id] ?: DayEntry()
+            ThresholdEvaluator.evaluate(it, entry) != ThresholdEvaluator.STATUS_NONE
+        }.sortedWith(
+            compareBy<MeasureItem> {
+                val entry = weekData.days[dayIdx][it.id] ?: DayEntry()
+                if (ThresholdEvaluator.evaluate(it, entry) == ThresholdEvaluator.STATUS_RED) 0 else 1
+            }.thenBy { it.number }
+        )
+        llRestitution.addView(
+            makeText("À faire ressortir", 15f, R.color.text_primary, bold = true)
+                .apply { setPadding(0, dp(4), 0, dp(6)) }
+        )
+        if (alerts.isEmpty()) {
+            llRestitution.addView(
+                makeText(
+                    "Rien en orange ni en rouge pour le moment.",
+                    13f, R.color.text_secondary
+                ).apply { setPadding(0, 0, 0, dp(10)) }
+            )
+        } else {
+            for (item in alerts) llRestitution.addView(restitutionRow(item, dayIdx))
+        }
+
+        // Puis la liste complète, catégorie par catégorie, 1 à 40.
+        val categories = DefaultCatalog.CATEGORIES.toList() +
+            items.map { it.category }.distinct()
+                .filter { cat -> DefaultCatalog.CATEGORIES.none { it.equals(cat, true) } }
+        for (category in categories) {
+            val catItems = ordered.filter { it.category.equals(category, ignoreCase = true) }
+            if (catItems.isEmpty()) continue
+            llRestitution.addView(
+                makeText(category, 15f, R.color.text_primary, bold = true)
+                    .apply { setPadding(0, dp(14), 0, dp(6)) }
+            )
+            for (item in catItems) llRestitution.addView(restitutionRow(item, dayIdx))
+        }
+
+        // Commentaires du jour, à la fin de la restitution.
+        val dayComments = weekData.comments[dayIdx]
+        if (dayComments.isNotEmpty()) {
+            llRestitution.addView(
+                makeText("Commentaires du jour", 15f, R.color.text_primary, bold = true)
+                    .apply { setPadding(0, dp(14), 0, dp(6)) }
+            )
+            for (note in dayComments) {
+                val dot = when (note.color) {
+                    "GREEN" -> "🟢"
+                    "YELLOW" -> "🟡"
+                    "ORANGE" -> "🟠"
+                    "RED" -> "🔴"
+                    else -> "•"
+                }
+                llRestitution.addView(
+                    makeText(
+                        "$dot ${note.time}  ${note.text}",
+                        13f, R.color.text_primary
+                    ).apply {
+                        setBackgroundResource(R.drawable.bg_card)
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                    }
+                )
+            }
+        }
+
+        val share = TextView(this).apply {
+            text = "📤 Partager la restitution (ordre 1 à 40)"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setBackgroundResource(R.drawable.bg_pill_on)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+            ).apply { topMargin = dp(16) }
+            setOnClickListener { shareRestitution() }
+        }
+        llRestitution.addView(share)
+    }
+
+    private fun restitutionRow(item: MeasureItem, dayIdx: Int): View {
+        val entry = weekData.days[dayIdx][item.id] ?: DayEntry()
+        val status = ThresholdEvaluator.evaluate(item, entry)
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setBackgroundResource(
+                when (status) {
+                    ThresholdEvaluator.STATUS_RED -> R.drawable.bg_card_red
+                    ThresholdEvaluator.STATUS_ORANGE -> R.drawable.bg_card_orange
+                    else -> R.drawable.bg_card
+                }
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+            setOnClickListener { goToItemInCoverflow(item) }
+        }
+
+        val badge = TextView(this).apply {
+            text = "${item.number} • ${item.pillar}"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(pillarColorOf(item.pillar))
+            }
+            minWidth = dp(44)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(24)
+            ).apply {
+                marginEnd = dp(8)
+            }
+            setPadding(dp(6), 0, dp(6), 0)
+        }
+        row.addView(badge)
+
+        val middle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+            )
+        }
+        middle.addView(makeText(item.title, 13.5f, R.color.text_primary, bold = true))
+        val meta = StringBuilder(pillarName(item.pillar))
+        if (item.orangeThreshold.isNotEmpty()) meta.append("  ·  🟠 ${item.orangeThreshold}")
+        if (item.redThreshold.isNotEmpty()) meta.append("  ·  🔴 ${item.redThreshold}")
+        meta.append("  ·  Act ${entry.actions}  ·  Const ${entry.constats}")
+        middle.addView(
+            makeText(meta.toString(), 11.5f, R.color.text_muted)
+                .apply { setPadding(0, dp(2), 0, 0) }
+        )
+        row.addView(middle)
+
+        val statusText = when (status) {
+            ThresholdEvaluator.STATUS_RED -> "[ROUGE]"
+            ThresholdEvaluator.STATUS_ORANGE -> "ORANGE"
+            else -> if (entry.actions + entry.constats > 0) "OK" else "—"
+        }
+        val statusColor = when (status) {
+            ThresholdEvaluator.STATUS_RED -> R.color.count_red_text
+            ThresholdEvaluator.STATUS_ORANGE -> R.color.count_orange_text
+            else -> R.color.text_muted
+        }
+        row.addView(
+            makeText(statusText, 11.5f, statusColor, bold = true)
+                .apply { setPadding(dp(8), 0, 0, 0) }
+        )
+        return row
+    }
+
+    private fun shareRestitution() {
+        val dayIdx = activeTab.coerceIn(0, 4)
+        val st = ExportManager.computeDayStats(items, weekData, dayIdx)
+        val sb = StringBuilder()
+        sb.appendLine("70/30 Tour de terrain — Restitution")
+        sb.appendLine("${DefaultCatalog.DAY_NAMES[dayIdx]} ${weekData.weekKey}")
+        sb.appendLine(
+            "Act: ${st.totalActions} · Const: ${st.totalConstats} · " +
+                "Orange: ${st.orangeCount} · Rouge: ${st.redCount} · " +
+                "Durée: ${weekData.durationsMin[dayIdx]} min"
+        )
+        val ordered = items.sortedBy { it.number }
+        val categories = DefaultCatalog.CATEGORIES.toList() +
+            items.map { it.category }.distinct()
+                .filter { cat -> DefaultCatalog.CATEGORIES.none { it.equals(cat, true) } }
+        for (category in categories) {
+            val catItems = ordered.filter { it.category.equals(category, ignoreCase = true) }
+            if (catItems.isEmpty()) continue
+            sb.appendLine()
+            sb.appendLine(category)
+            for (item in catItems) {
+                val entry = weekData.days[dayIdx][item.id] ?: DayEntry()
+                val status = when (ThresholdEvaluator.evaluate(item, entry)) {
+                    ThresholdEvaluator.STATUS_RED -> " [ROUGE]"
+                    ThresholdEvaluator.STATUS_ORANGE -> " ORANGE"
+                    else -> ""
+                }
+                sb.appendLine(
+                    "${item.number}. ${item.title} — Act ${entry.actions}, " +
+                        "Const ${entry.constats}$status"
+                )
+            }
+        }
+        val dayComments = weekData.comments[dayIdx]
+        if (dayComments.isNotEmpty()) {
+            sb.appendLine()
+            sb.appendLine("Commentaires du jour")
+            for (note in dayComments) sb.appendLine("${note.time} ${note.text}")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Restitution 70/30 ${weekData.weekKey}")
+            putExtra(Intent.EXTRA_TEXT, sb.toString())
+        }
+        startActivity(Intent.createChooser(intent, "Partager la restitution"))
     }
 
     @Suppress("DEPRECATION")

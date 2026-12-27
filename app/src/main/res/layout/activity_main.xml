@@ -176,8 +176,55 @@
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
+                <!-- Choix de la vue du jour : liste classique, saisie coverflow
+             par piliers (chaque item renseigné quand on tombe dessus),
+             ou restitution dans l'ordre 1 à 40 pour les collègues. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp">
+
+            <TextView
+                android:id="@+id/btnViewList"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:gravity="center"
+                android:text="☰ Liste"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/bg_pill_off" />
+
+            <TextView
+                android:id="@+id/btnViewCoverflow"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:gravity="center"
+                android:text="🎠 Coverflow"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/bg_pill_off" />
+
+            <TextView
+                android:id="@+id/btnViewRestitution"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="📋 Restitution"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/bg_pill_off" />
+        </LinearLayout>
+
         <!-- Search + Category Chips -->
         <LinearLayout
+            android:id="@+id/llSearchFilters"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -232,6 +279,7 @@
         <!-- Liste + barre de défilement rapide toujours visible et
              saisissable à droite, repères numérotés pour les 40 items. -->
         <FrameLayout
+            android:id="@+id/frameMeasuresList"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
@@ -255,6 +303,42 @@
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="12dp" />
         </FrameLayout>
+
+        <!-- Saisie coverflow : une rangée horizontale par pilier
+             S / Q / C / D / H, swipe gauche-droite dans chaque rangée,
+             carte centrale en avant, voisines inclinées. -->
+        <ScrollView
+            android:id="@+id/containerCoverflow"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/llCoverflow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="6dp"
+                android:paddingBottom="20dp" />
+        </ScrollView>
+
+        <!-- Restitution : les 40 items dans l'ordre officiel 1 à 40,
+             groupés par catégorie, pour le débrief avec les collègues. -->
+        <ScrollView
+            android:id="@+id/containerRestitution"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/llRestitution"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp" />
+        </ScrollView>
     </LinearLayout>
 
     <!-- MODE 2: COMMENTS VIEW (PAGE COMMENTAIRE JOUR) -->

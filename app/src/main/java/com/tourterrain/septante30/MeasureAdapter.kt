@@ -12,6 +12,10 @@ import androidx.recyclerview.widget.RecyclerView
 
 class MeasureAdapter(
     private var items: List<MeasureItem>,
+    // Mode coverflow : cartes de largeur fixe dans une rangée horizontale
+    // par pilier, au lieu de la liste verticale pleine largeur.
+    private val coverflow: Boolean = false,
+    private val coverflowCardWidthPx: Int = 0,
     private val getEntry: (String) -> DayEntry,
     private val onDelta: (MeasureItem, Boolean, Int) -> Unit,
     private val onCycleStatus: (MeasureItem) -> Unit,
@@ -40,6 +44,17 @@ class MeasureAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_measure_card, parent, false)
+        if (coverflow) {
+            val density = parent.context.resources.displayMetrics.density
+            view.layoutParams = RecyclerView.LayoutParams(
+                coverflowCardWidthPx,
+                (252 * density).toInt()
+            ).apply {
+                marginStart = (6 * density).toInt()
+                marginEnd = (6 * density).toInt()
+                bottomMargin = 0
+            }
+        }
         return VH(view)
     }
 
@@ -56,6 +71,9 @@ class MeasureAdapter(
         holder.tvBadge.background = badgeBg
 
         holder.tvTitle.text = item.title
+        holder.tvTitle.maxLines = if (coverflow) 3 else Int.MAX_VALUE
+        holder.tvTitle.ellipsize =
+            if (coverflow) android.text.TextUtils.TruncateAt.END else null
         val metaParts = mutableListOf(shortCat(item.category))
         if (item.orangeThreshold.isNotEmpty()) metaParts.add("🟠 ${item.orangeThreshold}")
         if (item.redThreshold.isNotEmpty()) metaParts.add("🔴 ${item.redThreshold}")
@@ -124,7 +142,7 @@ class MeasureAdapter(
         }
     }
 
-    private fun pillarColor(p: String): Int = when (p) {
+    fun pillarColor(p: String): Int = when (p) {
         "S" -> 0xFF219653.toInt()
         "Q" -> 0xFF2F80ED.toInt()
         "C" -> 0xFFD97706.toInt()
