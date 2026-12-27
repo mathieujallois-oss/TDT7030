@@ -41,22 +41,13 @@
         android:paddingTop="10dp"
         android:paddingBottom="8dp">
 
+        <!-- Rangée semaine centrée : aucun espaceur vide à gauche,
+             la semaine et les boutons tiennent au centre de l'écran. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text=""
-                android:maxLines="1"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+            android:gravity="center">
 
             <!-- Week Switcher -->
             <TextView
