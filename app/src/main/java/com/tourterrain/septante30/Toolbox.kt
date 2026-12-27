@@ -3,7 +3,10 @@ package com.tourterrain.septante30
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -12,6 +15,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +29,87 @@ import androidx.core.content.ContextCompat
 object Toolbox {
 
     private data class Module(val title: String, val body: String)
+
+    // Lecteur du podcast intégré : un seul MediaPlayer pour la boîte à
+    // outils, libéré par MainActivity.onDestroy. La position est mémorisée
+    // pour reprendre l'écoute là où elle s'était arrêtée.
+    private var podcastPlayer: MediaPlayer? = null
+    private var podcastPlayButton: Button? = null
+    private var podcastSeekBar: SeekBar? = null
+    private var podcastTimeLabel: TextView? = null
+    private var podcastDragging = false
+    private val podcastHandler = Handler(Looper.getMainLooper())
+    private val podcastTicker = object : Runnable {
+        override fun run() {
+            refreshPodcastUi()
+            if (podcastPlayer?.isPlaying == true) {
+                podcastHandler.postDelayed(this, 500)
+            }
+        }
+    }
+
+    private fun formatPodcastTime(ms: Int): String {
+        val totalSeconds = (ms / 1000).coerceAtLeast(0)
+        return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+    }
+
+    private fun refreshPodcastUi() {
+        val player = podcastPlayer ?: return
+        try {
+            val duration = player.duration.coerceAtLeast(0)
+            val position = player.currentPosition.coerceIn(0, duration)
+            podcastSeekBar?.setMax(duration)
+            if (!podcastDragging) podcastSeekBar?.setProgress(position)
+            podcastTimeLabel?.text =
+                "${formatPodcastTime(position)} / ${formatPodcastTime(duration)}"
+            podcastPlayButton?.text = when {
+                player.isPlaying -> "⏸ Pause"
+                duration > 0 && position >= duration - 500 -> "↻ Réécouter"
+                position > 0 -> "▶ Reprendre"
+                else -> "▶ Écouter"
+            }
+            podcastPlayButton?.contentDescription = when {
+                player.isPlaying -> "Mettre le podcast en pause"
+                duration > 0 && position >= duration - 500 -> "Réécouter le podcast"
+                position > 0 -> "Reprendre le podcast"
+                else -> "Écouter le podcast"
+            }
+        } catch (_: Exception) {
+            // Lecteur en état d'erreur : l'interface reste affichée telle quelle.
+        }
+    }
+
+    fun savePodcastPosition(context: Context) {
+        val player = podcastPlayer ?: return
+        try {
+            val prefs = context.getSharedPreferences("toolbox", Context.MODE_PRIVATE)
+            val duration = player.duration
+            val position = player.currentPosition
+            if (duration > 0 && position >= duration - 1000) {
+                prefs.edit().remove("podcast_position_ms").apply()
+            } else if (position > 0) {
+                prefs.edit().putInt("podcast_position_ms", position).apply()
+            }
+        } catch (_: Exception) {
+            // Position non mémorisée, sans conséquence pour l'écoute.
+        }
+    }
+
+    fun releasePodcast(context: Context) {
+        savePodcastPosition(context)
+        podcastHandler.removeCallbacks(podcastTicker)
+        try {
+            podcastPlayer?.release()
+        } catch (_: Exception) {
+            // Déjà libéré.
+        }
+        podcastPlayer = null
+        podcastPlayButton = null
+        podcastSeekBar = null
+        podcastTimeLabel = null
+        podcastDragging = false
+    }
+
 
     private val trainingSteps = listOf(
         "Jour 1 — Lire « L'équilibre 70/30 » et « SMQDDCE » ci-dessous",
@@ -304,6 +389,142 @@ object Toolbox {
             actions.addView(b)
         }
         root.addView(actions)
+
+        // Podcast intégré, à écouter à côté de la boîte à outils.
+        val podcastPrefs = ctx.getSharedPreferences("toolbox", Context.MODE_PRIVATE)
+        if (podcastPlayer == null) {
+            podcastPlayer = try {
+                MediaPlayer.create(ctx, R.raw.podcast_7030)
+            } catch (_: Exception) {
+                null
+            }
+            val savedPosition = podcastPrefs.getInt("podcast_position_ms", 0)
+            val created = podcastPlayer
+            if (created != null && savedPosition > 0 && savedPosition < created.duration - 1000) {
+                try {
+                    created.seekTo(savedPosition)
+                } catch (_: Exception) {
+                    // Reprise impossible : lecture depuis le début.
+                }
+            }
+            podcastPlayer?.setOnCompletionListener {
+                podcastPrefs.edit().remove("podcast_position_ms").apply()
+                podcastHandler.removeCallbacks(podcastTicker)
+                refreshPodcastUi()
+            }
+            podcastPlayer?.setOnErrorListener { _, _, _ ->
+                podcastHandler.removeCallbacks(podcastTicker)
+                Toast.makeText(ctx, "Lecture du podcast impossible", Toast.LENGTH_SHORT).show()
+                refreshPodcastUi()
+                true
+            }
+        }
+        val podcastCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        }
+        podcastCard.addView(text("🎧 Podcast — Le 70/30 expliqué simplement", 15f, R.color.text_primary, true))
+        podcastCard.addView(text(
+            "Épisode de 9 minutes intégré à l'application, sans téléchargement : " +
+                "les cinq équilibres, les valeurs de Cyrille Tichy, le tour de terrain, " +
+                "les bûchettes, VJOR, les rituels et les premiers gestes. " +
+                "La position est mémorisée pour reprendre plus tard.",
+            13f, R.color.text_secondary
+        ).apply { setPadding(0, dp(4), 0, dp(8)) })
+        val podcastControls = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val btnPodcast = Button(ctx).apply {
+            text = "▶ Écouter"
+            isAllCaps = false
+            contentDescription = "Écouter le podcast"
+            isEnabled = podcastPlayer != null
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(10) }
+            setOnClickListener {
+                val player = podcastPlayer ?: return@setOnClickListener
+                try {
+                    if (player.isPlaying) {
+                        player.pause()
+                        savePodcastPosition(ctx)
+                        podcastHandler.removeCallbacks(podcastTicker)
+                    } else {
+                        if (player.duration > 0 && player.currentPosition >= player.duration - 500) {
+                            player.seekTo(0)
+                        }
+                        player.start()
+                        podcastHandler.removeCallbacks(podcastTicker)
+                        podcastHandler.post(podcastTicker)
+                    }
+                } catch (_: Exception) {
+                    Toast.makeText(ctx, "Lecture du podcast impossible", Toast.LENGTH_SHORT).show()
+                }
+                refreshPodcastUi()
+            }
+        }
+        val podcastTime = text("0:00 / 9:02", 13f, R.color.text_secondary, true)
+        podcastControls.addView(btnPodcast)
+        podcastControls.addView(podcastTime)
+        podcastCard.addView(podcastControls)
+        val podcastSeek = SeekBar(ctx).apply {
+            contentDescription = "Progression du podcast"
+            isEnabled = podcastPlayer != null
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        val duration = podcastPlayer?.duration?.coerceAtLeast(0) ?: 0
+                        podcastTimeLabel?.text =
+                            "${formatPodcastTime(value)} / ${formatPodcastTime(duration)}"
+                    }
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                    podcastDragging = true
+                }
+
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    podcastDragging = false
+                    val player = podcastPlayer ?: return
+                    try {
+                        player.seekTo(seekBar?.progress ?: 0)
+                        savePodcastPosition(ctx)
+                    } catch (_: Exception) {
+                        Toast.makeText(ctx, "Déplacement dans le podcast impossible", Toast.LENGTH_SHORT).show()
+                    }
+                    refreshPodcastUi()
+                    if (player.isPlaying) {
+                        podcastHandler.removeCallbacks(podcastTicker)
+                        podcastHandler.post(podcastTicker)
+                    }
+                }
+            })
+        }
+        podcastCard.addView(podcastSeek)
+        if (podcastPlayer == null) {
+            podcastCard.addView(text(
+                "Podcast indisponible sur cet appareil.",
+                13f, R.color.text_secondary
+            ).apply { setPadding(0, dp(6), 0, 0) })
+        }
+        podcastPlayButton = btnPodcast
+        podcastSeekBar = podcastSeek
+        podcastTimeLabel = podcastTime
+        root.addView(podcastCard)
+        refreshPodcastUi()
+        if (podcastPlayer?.isPlaying == true) {
+            podcastHandler.removeCallbacks(podcastTicker)
+            podcastHandler.post(podcastTicker)
+        }
+
 
         // Parcours de formation du nouvel utilisateur, coché et mémorisé.
         val prefs = ctx.getSharedPreferences("toolbox", Context.MODE_PRIVATE)

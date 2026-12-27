@@ -222,11 +222,14 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         saveMetaFromInputs()
         StorageManager.saveWeek(this, weekData)
+        // L'écoute peut continuer, mais sa position est mémorisée.
+        Toolbox.savePodcastPosition(this)
     }
 
     override fun onDestroy() {
         timerRunning = false
         timerHandler.removeCallbacks(timerRunnable)
+        Toolbox.releasePodcast(this)
         super.onDestroy()
     }
 
