@@ -1053,10 +1053,10 @@ class MainActivity : AppCompatActivity() {
         }
         val cursor = SeekBar(this).apply {
             max = (pillarItems.size - 1).coerceAtLeast(0)
-            progress = 0
+            setProgress(0)
             isEnabled = pillarItems.size > 1
             setSplitTrack(false)
-            this.progressDrawable = progressDrawable
+            setProgressDrawable(progressDrawable)
             thumb = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setSize(dp(24), dp(24))
