@@ -115,18 +115,6 @@ class MainActivity : AppCompatActivity() {
         }
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
-        val quotes7030 = listOf(
-            "« L'homme est bon »",
-            "« Le propre de l'humain c'est d'être différent de son semblable » — Cyrille Tichy",
-            "« Performance durable et bien-être au travail sont absolument indissociables » — Cyrille Tichy",
-            "« On passe trop de temps à réparer ce qui ne marche plus, et pas assez à développer » — Cyrille Tichy",
-            "« Prenez soin de vous, de votre sérénité ! » — Cyrille Tichy",
-            "« Équilibrez vos pratiques, postures, indicateurs… en 70/30 » — Cyrille Tichy"
-        )
-        val day7030 = (System.currentTimeMillis() / 86400000L).toInt()
-        findViewById<android.widget.TextView>(R.id.tvQuote7030)?.text =
-            quotes7030[((day7030 % quotes7030.size) + quotes7030.size) % quotes7030.size]
-
         val btnTheme = findViewById<TextView>(R.id.btnThemeToggle)
         val nightNow = (resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -289,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val mins = weekData.durationsMin[dayIdx]
             btnTimer.text = "▶ ${mins}m"
-            btnTimer.setBackgroundResource(R.drawable.bg_btn_action)
+            btnTimer.setBackgroundResource(R.drawable.bg_btn_plus_action)
         }
     }
 
