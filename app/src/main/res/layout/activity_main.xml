@@ -14,7 +14,7 @@
         android:includeFontPadding="true"
         android:text="⚖ 70/30 Tour de terrain"
         android:textColor="@color/text_primary"
-        android:textSize="18sp"
+        android:textSize="19sp"
         android:fontFamily="sans-serif-medium" />
 
     <!-- Citation 7030 -->
@@ -116,7 +116,7 @@
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-medium"
-                android:background="@drawable/bg_btn_action"
+                android:background="@drawable/bg_btn_plus_action"
                 android:layout_marginEnd="6dp" />
 
             <!-- Add Item Button -->
@@ -171,7 +171,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Act: 0"
-                android:textColor="#8DE5B0"
+                android:textColor="@color/tally_action_text"
                 android:textSize="11.5sp"
                 android:fontFamily="sans-serif-medium" />
 
@@ -182,7 +182,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Const: 0"
-                android:textColor="#F8C491"
+                android:textColor="@color/tally_constat_text"
                 android:textSize="11.5sp"
                 android:fontFamily="sans-serif-medium" />
 
@@ -220,7 +220,7 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="44dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="12dp"
@@ -271,8 +271,8 @@
             android:fastScrollEnabled="true"
             android:scrollbars="vertical"
             android:scrollbarStyle="outsideOverlay"
-            android:paddingHorizontal="12dp"
-            android:paddingTop="4dp"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="6dp"
             android:paddingBottom="20dp" />
     </LinearLayout>
 

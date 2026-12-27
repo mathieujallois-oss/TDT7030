@@ -3,9 +3,9 @@
     android:id="@+id/cardRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="12dp"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="14dp"
     android:background="@drawable/bg_card">
 
     <!-- Header Row: Number + Pillar + Title + Status + Edit -->
@@ -40,7 +40,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/text_primary"
-                android:textSize="13.5sp"
+                android:textSize="14.5sp"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
@@ -90,7 +90,7 @@
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
             android:orientation="vertical"
-            android:padding="8dp"
+            android:padding="10dp"
             android:background="@drawable/bg_btn_action">
 
             <LinearLayout
@@ -104,7 +104,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Actions imm."
-                    android:textColor="#8DE5B0"
+                    android:textColor="@color/tally_action_text"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-medium" />
 
@@ -113,22 +113,22 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
                     android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="42dp"
                 android:layout_marginTop="6dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/btnActionsMinus"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:gravity="center"
                     android:text="−"
                     android:textColor="@color/text_primary"
@@ -138,20 +138,20 @@
                 <com.tourterrain.septante30.TallyView
                     android:id="@+id/tallyActions"
                     android:layout_width="0dp"
-                    android:layout_height="34dp"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
                     android:layout_marginHorizontal="4dp" />
 
                 <TextView
                     android:id="@+id/btnActionsPlus"
-                    android:layout_width="36dp"
-                    android:layout_height="34dp"
+                    android:layout_width="40dp"
+                    android:layout_height="38dp"
                     android:gravity="center"
                     android:text="+"
                     android:textColor="#FFFFFF"
                     android:textSize="19sp"
                     android:fontFamily="sans-serif-medium"
-                    android:background="@drawable/bg_pill_on" />
+                    android:background="@drawable/bg_btn_plus_action" />
             </LinearLayout>
         </LinearLayout>
 
@@ -162,7 +162,7 @@
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:orientation="vertical"
-            android:padding="8dp"
+            android:padding="10dp"
             android:background="@drawable/bg_btn_constat">
 
             <LinearLayout
@@ -176,7 +176,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Constats"
-                    android:textColor="#F8C491"
+                    android:textColor="@color/tally_constat_text"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-medium" />
 
@@ -185,22 +185,22 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
                     android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="42dp"
                 android:layout_marginTop="6dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/btnConstatsMinus"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:gravity="center"
                     android:text="−"
                     android:textColor="@color/text_primary"
@@ -210,20 +210,20 @@
                 <com.tourterrain.septante30.TallyView
                     android:id="@+id/tallyConstats"
                     android:layout_width="0dp"
-                    android:layout_height="34dp"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
                     android:layout_marginHorizontal="4dp" />
 
                 <TextView
                     android:id="@+id/btnConstatsPlus"
-                    android:layout_width="36dp"
-                    android:layout_height="34dp"
+                    android:layout_width="40dp"
+                    android:layout_height="38dp"
                     android:gravity="center"
                     android:text="+"
                     android:textColor="#FFFFFF"
                     android:textSize="19sp"
                     android:fontFamily="sans-serif-medium"
-                    android:background="@drawable/bg_badge_orange" />
+                    android:background="@drawable/bg_btn_plus_constat" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

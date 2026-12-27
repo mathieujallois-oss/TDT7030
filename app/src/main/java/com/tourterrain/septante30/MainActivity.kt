@@ -20,6 +20,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -415,7 +416,7 @@ class MainActivity : AppCompatActivity() {
         for ((btn, code) in pairs) {
             val selected = code == selectedCommentColor
             btn.setBackgroundResource(if (selected) R.drawable.bg_pill_on else R.drawable.bg_pill_off)
-            btn.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFFA6B4C4.toInt())
+            btn.setTextColor(if (selected) 0xFFFFFFFF.toInt() else ContextCompat.getColor(this, R.color.text_secondary))
         }
     }
 
@@ -582,7 +583,7 @@ class MainActivity : AppCompatActivity() {
             this.text = text
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFFA6B4C4.toInt())
+            setTextColor(if (selected) 0xFFFFFFFF.toInt() else ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
             setBackgroundResource(if (selected) R.drawable.bg_pill_on else R.drawable.bg_pill_off)
             val padH = (12 * density).toInt()
             val padV = (6 * density).toInt()

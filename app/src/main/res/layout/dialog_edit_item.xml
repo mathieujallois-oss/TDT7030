@@ -7,14 +7,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Intitulé (Fait observable à mesurer)"
             android:textSize="12sp"
-            android:textColor="#666666" />
+            android:textColor="@color/text_muted" />
 
         <EditText
             android:id="@+id/etEditTitle"
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:text="Catégorie"
             android:textSize="12sp"
-            android:textColor="#666666" />
+            android:textColor="@color/text_muted" />
 
         <Spinner
             android:id="@+id/spEditCategory"
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:text="Pilier (S / Q / C / D / H)"
             android:textSize="12sp"
-            android:textColor="#666666" />
+            android:textColor="@color/text_muted" />
 
         <Spinner
             android:id="@+id/spEditPillar"
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:text="Seuil Orange"
                     android:textSize="12sp"
-                    android:textColor="#D97706" />
+                    android:textColor="@color/count_orange_text" />
 
                 <EditText
                     android:id="@+id/etEditOrange"
@@ -90,7 +90,7 @@
                     android:layout_height="wrap_content"
                     android:text="Seuil Rouge"
                     android:textSize="12sp"
-                    android:textColor="#DC2626" />
+                    android:textColor="@color/count_red_text" />
 
                 <EditText
                     android:id="@+id/etEditRed"

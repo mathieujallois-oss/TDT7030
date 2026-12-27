@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_main">#0F141A</color>
-    <color name="bg_header">#151C24</color>
-    <color name="bg_card">#1A232E</color>
+    <color name="bg_main">#101318</color>
+    <color name="bg_header">#171C24</color>
+    <color name="bg_card">#1C232E</color>
     <color name="bg_surface">#222E3C</color>
     <color name="border_subtle">#2E3D4F</color>
     <color name="text_primary">#F3F6FA</color>
@@ -16,4 +16,20 @@
     <color name="accent_purple">#9B51E0</color>
     <color name="accent_cyan">#2D9CDB</color>
     <color name="bg_input">#E8EAED</color>
+
+    <!-- Bûchettes : vert = action immédiate, orange = constat sans action -->
+    <color name="tally_action_bg">#16261E</color>
+    <color name="tally_action_border">#2E5A44</color>
+    <color name="tally_action_text">#8DE5B0</color>
+    <color name="tally_constat_bg">#2A2118</color>
+    <color name="tally_constat_border">#6B4A2A</color>
+    <color name="tally_constat_text">#F8C491</color>
+    <color name="card_orange_bg">#2A2016</color>
+    <color name="card_red_bg">#2D161A</color>
+    <color name="badge_orange_bg">#422B14</color>
+    <color name="badge_red_bg">#4D1A1E</color>
+    <color name="chip_orange_text">#FFD8A8</color>
+    <color name="chip_red_text">#FFFFFF</color>
+    <color name="count_orange_text">#F2994A</color>
+    <color name="count_red_text">#FF7B7B</color>
 </resources>

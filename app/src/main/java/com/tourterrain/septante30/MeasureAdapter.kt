@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 
 class MeasureAdapter(
@@ -65,19 +66,19 @@ class MeasureAdapter(
             ThresholdEvaluator.STATUS_RED -> {
                 holder.cardRoot.setBackgroundResource(R.drawable.bg_card_red)
                 holder.tvStatusChip.text = if (entry.manualStatus == "AUTO") "[ROUGE]" else "[ROUGE*]"
-                holder.tvStatusChip.setTextColor(0xFFFFFFFF.toInt())
+                holder.tvStatusChip.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.chip_red_text))
                 holder.tvStatusChip.setBackgroundResource(R.drawable.bg_badge_circle_red)
             }
             ThresholdEvaluator.STATUS_ORANGE -> {
                 holder.cardRoot.setBackgroundResource(R.drawable.bg_card_orange)
                 holder.tvStatusChip.text = if (entry.manualStatus == "AUTO") "ORANGE" else "ORANGE*"
-                holder.tvStatusChip.setTextColor(0xFFFFD8A8.toInt())
+                holder.tvStatusChip.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.chip_orange_text))
                 holder.tvStatusChip.setBackgroundResource(R.drawable.bg_badge_orange)
             }
             else -> {
                 holder.cardRoot.setBackgroundResource(R.drawable.bg_card)
                 holder.tvStatusChip.text = if (entry.manualStatus == "AUTO") "AUTO" else "OK"
-                holder.tvStatusChip.setTextColor(0xFFA6B4C4.toInt())
+                holder.tvStatusChip.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.text_secondary))
                 holder.tvStatusChip.setBackgroundResource(R.drawable.bg_pill_off)
             }
         }
@@ -86,10 +87,10 @@ class MeasureAdapter(
         applyCountStyle(holder.tvActionsCount, entry.actions, status)
         applyCountStyle(holder.tvConstatsCount, entry.constats, status)
 
-        holder.tallyActions.strokeColor = 0xFF8DE5B0.toInt()
+        holder.tallyActions.strokeColor = ContextCompat.getColor(holder.itemView.context, R.color.tally_action_text)
         holder.tallyActions.count = entry.actions
 
-        holder.tallyConstats.strokeColor = 0xFFF8C491.toInt()
+        holder.tallyConstats.strokeColor = ContextCompat.getColor(holder.itemView.context, R.color.tally_constat_text)
         holder.tallyConstats.count = entry.constats
 
         holder.btnActionsPlus.setOnClickListener { onDelta(item, true, 1) }
@@ -109,16 +110,16 @@ class MeasureAdapter(
         when {
             status == ThresholdEvaluator.STATUS_RED && count > 0 -> {
                 tv.text = "[$count]"
-                tv.setTextColor(0xFFFF7B7B.toInt())
+                tv.setTextColor(ContextCompat.getColor(tv.context, R.color.count_red_text))
             }
             status == ThresholdEvaluator.STATUS_ORANGE && count > 0 -> {
                 tv.text = count.toString()
                 tv.paintFlags = tv.paintFlags or Paint.UNDERLINE_TEXT_FLAG
-                tv.setTextColor(0xFFF2994A.toInt())
+                tv.setTextColor(ContextCompat.getColor(tv.context, R.color.count_orange_text))
             }
             else -> {
                 tv.text = count.toString()
-                tv.setTextColor(0xFFFFFFFF.toInt())
+                tv.setTextColor(ContextCompat.getColor(tv.context, R.color.text_primary))
             }
         }
     }
