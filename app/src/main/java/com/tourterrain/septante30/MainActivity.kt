@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var containerMeasures: View
     private lateinit var containerComments: View
     private lateinit var containerBilan: View
+    private lateinit var containerToolbox: View
 
     private lateinit var tvKpiActions: TextView
     private lateinit var tvKpiConstats: TextView
@@ -75,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         minimalDaysInFirstWeek = 4
     }
 
-    // 0..4 = Lun..Ven, 5 = Commentaires, 6 = Bilan
+    // 0..4 = Lun..Ven, 5 = Commentaires, 6 = Bilan, 7 = Boîte à outils
     private var activeTab = 0
     private var activeCommentDay = 0
     private var activeCategoryFilter = "TOUT"
@@ -157,6 +158,18 @@ class MainActivity : AppCompatActivity() {
         setupMeasuresSection()
         setupCommentsSection()
         setupBilanSection()
+        Toolbox.build(this, findViewById(R.id.llToolbox)) {
+            val dow = currentCal.get(Calendar.DAY_OF_WEEK)
+            activeTab = when (dow) {
+                Calendar.TUESDAY -> 1
+                Calendar.WEDNESDAY -> 2
+                Calendar.THURSDAY -> 3
+                Calendar.FRIDAY -> 4
+                else -> 0
+            }
+            activeCommentDay = activeTab
+            renderAll()
+        }
         renderAll()
     }
 
@@ -182,6 +195,7 @@ class MainActivity : AppCompatActivity() {
         containerMeasures = findViewById(R.id.containerMeasures)
         containerComments = findViewById(R.id.containerComments)
         containerBilan = findViewById(R.id.containerBilan)
+        containerToolbox = findViewById(R.id.containerToolbox)
 
         tvKpiActions = findViewById(R.id.tvKpiActions)
         tvKpiConstats = findViewById(R.id.tvKpiConstats)
@@ -490,6 +504,7 @@ class MainActivity : AppCompatActivity() {
         containerMeasures.visibility = if (activeTab in 0..4) View.VISIBLE else View.GONE
         containerComments.visibility = if (activeTab == 5) View.VISIBLE else View.GONE
         containerBilan.visibility = if (activeTab == 6) View.VISIBLE else View.GONE
+        containerToolbox.visibility = if (activeTab == 7) View.VISIBLE else View.GONE
 
         if (activeTab in 0..4) {
             if (!timerRunning) {
@@ -500,6 +515,8 @@ class MainActivity : AppCompatActivity() {
             updateDailyKpi()
         } else if (activeTab == 5) {
             renderComments()
+        } else if (activeTab == 7) {
+            // Boîte à outils : contenu statique, rien à rafraîchir.
         } else {
             refreshWeeklySummary()
         }
@@ -507,7 +524,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderNavTabs() {
         llNavTabs.removeAllViews()
-        val tabLabels = listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "💬 Comm.", "📊 Bilan / Export")
+        val tabLabels = listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "💬 Comm.", "📊 Bilan / Export", "🧰 Boîte à outils")
         tabLabels.forEachIndexed { idx, label ->
             val tv = createChipView(label, idx == activeTab)
             tv.setOnClickListener {
